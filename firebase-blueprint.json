@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Public non-PII civic water, leakage, flooding, or sewerage complaint in Karachi.",
+      "type": "object",
+      "properties": {
+        "ticketId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Human-readable ticket code such as PA-1041."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pipe Leakage",
+            "Flooded Street",
+            "Water Shortage",
+            "Choked Sewer / Open Manhole",
+            "Dirty / Contaminated Water"
+          ],
+          "description": "Type of civic issue reported."
+        },
+        "town": {
+          "type": "string",
+          "enum": [
+            "Gulshan-e-Iqbal",
+            "North Nazimabad",
+            "Clifton / DHA / Saddar",
+            "Lyari",
+            "Korangi / Landhi",
+            "Orangi / Baldia",
+            "Surjani / North KHI",
+            "Malir / Shah Faisal"
+          ],
+          "description": "Karachi town or district."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Public landmark, road, or block description (no private house number)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600,
+          "description": "Details about the water leakage, shortage, or flooding."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude within Karachi bounds."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude within Karachi bounds."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"],
+          "description": "Urgency level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Progress", "Resolved"],
+          "description": "Current resolution status managed by authorities."
+        },
+        "upvotes": {
+          "type": "integer",
+          "description": "Community upvote count."
+        },
+        "verifications": {
+          "type": "integer",
+          "description": "Community verification count."
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Whether reporter attached photo evidence locally."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indicates public visibility on the Karachi civic feed."
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the citizen who filed the complaint."
+        },
+        "reporterLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Public first-name display label of the reporter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ticketId",
+        "category",
+        "town",
+        "location",
+        "description",
+        "lat",
+        "lng",
+        "severity",
+        "status",
+        "upvotes",
+        "verifications",
+        "hasPhoto",
+        "isPublic",
+        "reporterUid",
+        "reporterLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintVote": {
+      "title": "ComplaintVote",
+      "description": "Per-user vote and verification record to prevent duplicate actions.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "upvoted": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "upvoted", "verified", "updatedAt"]
+    },
+    "TankerRequest": {
+      "title": "TankerRequest",
+      "description": "Private water tanker delivery request containing citizen PII (phone and street address).",
+      "type": "object",
+      "properties": {
+        "tokenCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "capacity": {
+          "type": "string",
+          "enum": [
+            "1,000 Gallons",
+            "2,000 Gallons",
+            "3,000 Gallons",
+            "5,000 Gallons"
+          ]
+        },
+        "town": {
+          "type": "string",
+          "enum": [
+            "Gulshan-e-Iqbal",
+            "North Nazimabad",
+            "Clifton / DHA / Saddar",
+            "Lyari",
+            "Korangi / Landhi",
+            "Orangi / Baldia",
+            "Surjani / North KHI",
+            "Malir / Shah Faisal"
+          ]
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]+$"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Requested", "Dispatched", "Delivered", "Cancelled"]
+        },
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "tokenCode",
+        "provider",
+        "capacity",
+        "town",
+        "phone",
+        "address",
+        "status",
+        "requesterUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Global Karachi weather alert banner setting controlled by authorities.",
+      "type": "object",
+      "properties": {
+        "heavyRainAlert": {
+          "type": "boolean"
+        },
+        "alertMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["heavyRainAlert", "alertMessage", "updatedBy", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicitly provisioned administrator marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Public non-PII citizen reports across Karachi."
+    },
+    "/complaints/{complaintId}/votes/{uid}": {
+      "schema": { "$ref": "#/entities/ComplaintVote" },
+      "description": "Per-user upvote and verification marker for a complaint."
+    },
+    "/tankerRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/TankerRequest" },
+      "description": "Private PII-isolated water tanker delivery requests."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Global civic rain advisory state."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authority admin role lookup documents."
+    }
+  }
+}

@@ -1,0 +1,257 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email.lower() == 'shakeel5552005@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTown(town) {
+      return town in [
+        'Gulshan-e-Iqbal',
+        'North Nazimabad',
+        'Clifton / DHA / Saddar',
+        'Lyari',
+        'Korangi / Landhi',
+        'Orangi / Baldia',
+        'Surjani / North KHI',
+        'Malir / Shah Faisal'
+      ];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Pipe Leakage',
+        'Flooded Street',
+        'Water Shortage',
+        'Choked Sewer / Open Manhole',
+        'Dirty / Contaminated Water'
+      ];
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+        'ticketId', 'category', 'town', 'location', 'description',
+        'lat', 'lng', 'severity', 'status', 'upvotes', 'verifications',
+        'hasPhoto', 'isPublic', 'reporterUid', 'reporterLabel',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ticketId', 'category', 'town', 'location', 'description',
+        'lat', 'lng', 'severity', 'status', 'upvotes', 'verifications',
+        'hasPhoto', 'isPublic', 'reporterUid', 'reporterLabel',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ticketId is string && data.ticketId.size() >= 4 && data.ticketId.size() <= 24 && data.ticketId.matches('^[A-Z0-9\\-]+$')
+      && isValidCategory(data.category)
+      && isValidTown(data.town)
+      && data.location is string && data.location.size() >= 3 && data.location.size() <= 160
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+      && data.lat is number && data.lat >= 24.4 && data.lat <= 25.6
+      && data.lng is number && data.lng >= 66.5 && data.lng <= 67.6
+      && data.severity in ['Low', 'Medium', 'High']
+      && data.status in ['Pending', 'In Progress', 'Resolved']
+      && data.upvotes is int && data.upvotes >= 1 && data.upvotes <= 100000
+      && data.verifications is int && data.verifications >= 1 && data.verifications <= 100000
+      && data.hasPhoto is bool
+      && data.isPublic is bool
+      && data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 && data.reporterUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.reporterLabel is string && data.reporterLabel.size() >= 2 && data.reporterLabel.size() <= 60
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidVote(data) {
+      return data.keys().hasAll(['uid', 'upvoted', 'verified', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'upvoted', 'verified', 'updatedAt'])
+      && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.upvoted is bool
+      && data.verified is bool
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTankerRequest(data) {
+      return data.keys().hasAll([
+        'tokenCode', 'provider', 'capacity', 'town',
+        'phone', 'address', 'status', 'requesterUid',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'tokenCode', 'provider', 'capacity', 'town',
+        'phone', 'address', 'status', 'requesterUid',
+        'createdAt', 'updatedAt'
+      ])
+      && data.tokenCode is string && data.tokenCode.size() >= 4 && data.tokenCode.size() <= 24 && data.tokenCode.matches('^[A-Z0-9\\-]+$')
+      && data.provider is string && data.provider.size() >= 3 && data.provider.size() <= 120
+      && data.capacity in ['1,000 Gallons', '2,000 Gallons', '3,000 Gallons', '5,000 Gallons']
+      && isValidTown(data.town)
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]+$')
+      && data.address is string && data.address.size() >= 6 && data.address.size() <= 240
+      && data.status in ['Requested', 'Dispatched', 'Delivered', 'Cancelled']
+      && data.requesterUid is string && data.requesterUid.size() >= 1 && data.requesterUid.size() <= 128 && data.requesterUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSetting(data) {
+      return data.keys().hasAll(['heavyRainAlert', 'alertMessage', 'updatedBy', 'updatedAt'])
+      && data.keys().hasOnly(['heavyRainAlert', 'alertMessage', 'updatedBy', 'updatedAt'])
+      && data.heavyRainAlert is bool
+      && data.alertMessage is string && data.alertMessage.size() <= 280
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+      && data.updatedAt is timestamp;
+    }
+
+    // Startup connectivity check doc only
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Admin lookup docs (read own or admin; immutable from client SDK)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Public global alert setting (readable by everyone; writable only by verified admin)
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'global';
+      allow create, update: if isVerifiedEmail() && isValidId(settingId) && settingId == 'global'
+        && isValidAppSetting(incoming())
+        && isAdmin()
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow list, delete: if false;
+    }
+
+    // Public non-PII civic complaints feed
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedEmail()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().upvotes == 1
+        && incoming().verifications == 1
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedEmail()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().ticketId == existing().ticketId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Authority admin updates status or severity
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'severity', 'updatedAt'])) ||
+          // Tier 2: One-time atomic citizen upvote (blocked once Resolved)
+          (existing().status != 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+            && incoming().upvotes == existing().upvotes + 1
+            && (!exists(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid))
+              || get(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid)).data.upvoted == false)
+            && getAfter(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid)).data.upvoted == true) ||
+          // Tier 2: One-time atomic citizen verification (blocked once Resolved)
+          (existing().status != 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['verifications', 'updatedAt'])
+            && incoming().verifications == existing().verifications + 1
+            && (!exists(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid))
+              || get(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid)).data.verified == false)
+            && getAfter(/databases/$(database)/documents/complaints/$(complaintId)/votes/$(request.auth.uid)).data.verified == true)
+        );
+
+      allow delete: if isVerifiedEmail() && isValidId(complaintId) && isAdmin();
+
+      // Subcollection: per-user vote & verify tracker (Master Gate checks parent complaint)
+      match /votes/{uid} {
+        allow get: if isSignedIn() && isValidId(complaintId) && isValidId(uid) && request.auth.uid == uid;
+        allow list: if false;
+        allow create: if isVerifiedEmail()
+          && isValidId(complaintId)
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidVote(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/complaints/$(complaintId));
+        allow update: if isVerifiedEmail()
+          && isValidId(complaintId)
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidVote(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['upvoted', 'updatedAt'])
+              && existing().upvoted == false && incoming().upvoted == true) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'updatedAt'])
+              && existing().verified == false && incoming().verified == true)
+          );
+        allow delete: if false;
+      }
+    }
+
+    // PII-isolated tanker requests (phone + house address)
+    match /tankerRequests/{requestId} {
+      allow get: if isVerifiedEmail() && isValidId(requestId)
+        && (existing().requesterUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedEmail()
+        && (existing().requesterUid == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedEmail()
+        && isValidId(requestId)
+        && isValidTankerRequest(incoming())
+        && incoming().requesterUid == request.auth.uid
+        && incoming().status == 'Requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedEmail()
+        && isValidId(requestId)
+        && isValidTankerRequest(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().tokenCode == existing().tokenCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isVerifiedEmail() && isValidId(requestId) && isAdmin();
+    }
+  }
+}
